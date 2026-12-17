@@ -272,11 +272,16 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
 </section>
 
 <section class="view" id="v-entrega">
- <div class="hd"><span class="n">★</span><h2>Entrega de premios</h2><p>Al cierre de la jornada: los 8 premios de las actividades y una ancheta para cada asistente.</p></div>
+ <div class="hd"><span class="n">★</span><h2>Entrega de premios</h2><p>Al cierre de la jornada: los 8 premios de las actividades y las 48 anchetas. Todo queda guardado con la hora de entrega y se puede descargar el informe.</p></div>
  <div class="scroll"><table class="stack"><thead><tr><th>Actividad</th><th>Ganador</th><th>Premio</th><th>Entregado</th></tr></thead><tbody id="etb"></tbody></table></div>
  <h3 style="font-size:28px;margin:34px 0 6px">Anchetas</h3>
  <p class="mut" id="acnt" style="margin:0 0 10px"></p>
  <div class="board" id="alist" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 18px"></div>
+ <h3 style="font-size:22px;margin:26px 0 4px">Anchetas adicionales</h3>
+ <p class="mut" style="margin:0 0 10px;font-size:14px">Para completar las 48 anchetas: escriba a quién se le entregó cada una y márquela.</p>
+ <div class="board" id="axlist" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 18px"></div>
+ <div class="win" style="margin-top:28px"><small>Informe de entregas</small><b id="rsum"></b></div>
+ <div class="row"><button class="pri" id="dl">Descargar informe (Excel)</button><span class="mut" id="dlmsg" style="font-size:14px"></span></div>
 </section>
 
 </main>
@@ -290,7 +295,7 @@ const VIEWS=['inicio','asistencia','stop','semaforo','trivia','cars','parqueader
 const LET=['C','P','R','M','T','S','V','L'];
 const QS=[["¿Qué tecnología usa Operaciones para saber en tiempo real dónde va cada vehículo de la flota?", "El GPS o monitoreo satelital"], ["Nombre 3 tipos de contratos que puede transportar una empresa de transporte especial", "Escolar, empresarial, turismo, salud o grupo específico de usuarios"], ["¿Cuántos pasos nos mide la Resolución 40595 a las empresas de transporte?", "24 pasos"], ["¿Qué documento deben cargar firmado los emprendedores para pagarles?", "La cuenta de cobro"], ["¿Cada cuánto se debe renovar el SOAT de un vehículo?", "Cada año"], ["¿Cómo se llama el mantenimiento que se hace por kilometraje o por tiempo, antes de que algo falle?", "Mantenimiento preventivo"], ["¿Qué documento se debe firmar con el cliente antes de prestarle un servicio de transporte especial?", "El contrato de transporte"], ["Nombre 3 empresas que hacen parte del Grupo Empresarial Special Car", "Special Car, Special Car Express, Special Car Premium, Special Car App, Legality Transport, Rodando Express o Rodando Express Plus"], ["¿Qué norma ISO certifica el sistema de gestión de calidad del grupo?", "ISO 9001:2015"], ["¿Cómo se llama el comité de trabajadores y empresa que vigila la seguridad y salud en el trabajo?", "COPASST (o Vigía SST en empresas pequeñas)"]];
 const KEY='scg-despedida-2026';
-const fresh=()=>({people:P0.map(p=>({...p,on:false})),v:2,stop:{used:[],pts:{},w:''},semaforo:{w:''},trivia:{q:{},w:''},cars:{H:'',M:'',oH:[],oM:[]},parqueadero:{w:'',o:[]},bol:{pairs:[],pend:[],f:{},fw:'',seed:[],semi:[]},ent:{},anc:{},updatedAt:0});
+const fresh=()=>({people:P0.map(p=>({...p,on:false})),v:2,stop:{used:[],pts:{},w:''},semaforo:{w:''},trivia:{q:{},w:''},cars:{H:'',M:'',oH:[],oM:[]},parqueadero:{w:'',o:[]},bol:{pairs:[],pend:[],f:{},fw:'',seed:[],semi:[]},ent:{},anc:{},ancX:[],updatedAt:0});
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const norm=x=>{if(x.v!==2){x.people.forEach(p=>p.on=false);x.v=2;return true}return false};
 S=S&&S.people?{...fresh(),...S}:fresh();const mig=norm(S);
@@ -385,9 +390,26 @@ function bolSide(){const r=bolRank();$('brank').innerHTML=r.slice(0,6).map((x,j)
    if(+S.bol.f.pa&&+S.bol.f.pa===+S.bol.f.pb)h+=`<div class="tie">Empate en la final: una bola por pareja. Elijan la campeona:<div class="row"><select id="bfw" style="flex:1"><option value="">— Seleccionar —</option><option value="${a}"${S.bol.fw!==''&&S.bol.fw==a?' selected':''}>${esc(pn(a))}</option><option value="${b}"${S.bol.fw!==''&&S.bol.fw==b?' selected':''}>${esc(pn(b))}</option></select></div></div>`}}
  $('bfin').innerHTML=h;
  const w=bolWin();$('bwin').innerHTML=w!=null?winBox('Pareja campeona',`${nm(S.bol.pairs[w].a)} y ${nm(S.bol.pairs[w].b)}`):''}
-R.entrega=()=>{$('etb').innerHTML=winners().map(([k,l,id])=>`<tr><td><b>${esc(l)}</b></td><td>${id?esc(nm(id)):'<span class="mut">Pendiente</span>'}</td><td>${esc(PR[k][1])}</td><td><label class="ck"><input type="checkbox" data-ent="${k}"${S.ent[k]?' checked':''}> Sí</label></td></tr>`).join('');
- const a=act();$('acnt').textContent=`${a.filter(p=>S.anc[p.id]).length} de ${a.length} anchetas entregadas`;
- $('alist').innerHTML=a.map(p=>`<label class="ck" style="border-bottom:1px solid var(--g)"><input type="checkbox" data-anc="${esc(p.id)}"${S.anc[p.id]?' checked':''}> ${esc(p.n)}</label>`).join('')};
+R.entrega=()=>{$('etb').innerHTML=winners().map(([k,l,id])=>`<tr><td><b>${esc(l)}</b></td><td>${id?esc(nm(id)):'<span class="mut">Pendiente</span>'}</td><td>${esc(PR[k][1])}</td><td><label class="ck"><input type="checkbox" data-ent="${k}"${S.ent[k]?' checked':''}> Sí${typeof S.ent[k]==='string'?` <span class="mut" style="font-size:13px">${esc(S.ent[k])}</span>`:''}</label></td></tr>`).join('');
+ const a=act(),X=ancX();$('acnt').textContent=`${a.filter(p=>S.anc[p.id]).length} de ${a.length} asistentes ya recibieron su ancheta`;
+ $('alist').innerHTML=a.map(p=>`<label class="ck" style="border-bottom:1px solid var(--g)"><input type="checkbox" data-anc="${esc(p.id)}"${S.anc[p.id]?' checked':''}> ${esc(p.n)}${typeof S.anc[p.id]==='string'?` <span class="mut" style="font-size:13px">${esc(S.anc[p.id])}</span>`:''}</label>`).join('');
+ $('axlist').innerHTML=X.map((x,i)=>`<div class="row" style="margin:0;flex-wrap:nowrap"><b style="width:28px">${a.length+i+1}</b><input data-axn="${i}" placeholder="Nombre de quien la recibe" aria-label="Ancheta adicional ${i+1}" value="${esc(x.n)}" style="flex:1"><label class="ck"><input type="checkbox" data-axk="${i}"${x.t?' checked':''}> Entregada</label></div>`).join('');
+ sumUp()};
+const TOT=48,hora=()=>new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
+function ancX(){const n=Math.max(0,TOT-act().length);S.ancX??=[];while(S.ancX.length<n)S.ancX.push({n:'',t:''});return S.ancX.slice(0,n)}
+function sumUp(){const a=act(),X=ancX(),ag=a.filter(p=>S.anc[p.id]).length+X.filter(x=>x.t).length,pg=winners().filter(w=>S.ent[w[0]]).length;$('rsum').textContent=`${ag} de ${TOT} anchetas y ${pg} de 8 premios entregados`}
+function report(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[],d=new Date().toLocaleString('es-CO'),t=v=>v?'Sí':'No',h=v=>typeof v==='string'?v:'';
+ L.push(['Informe de entregas – Despedida 2026 Special Car Grupo Empresarial'],['Generado',d],[]);
+ L.push(['PREMIOS'],['Actividad','Ganador','Premio','Entregado','Hora']);winners().forEach(([k,l,id])=>L.push([l,nm(id)||'Pendiente',PR[k][1],t(S.ent[k]),h(S.ent[k])]));
+ L.push([],['ANCHETAS'],['N.º','Nombre','Empresa','Tipo','Entregada','Hora']);let n=0;
+ act().forEach(p=>L.push([++n,p.n,p.e,'Asistente',t(S.anc[p.id]),h(S.anc[p.id])]));
+ ancX().forEach(x=>L.push([++n,x.n||'(sin nombre)','','Adicional',t(x.t),x.t||'']));
+ const ag=act().filter(p=>S.anc[p.id]).length+ancX().filter(x=>x.t).length;L.push([],['Anchetas entregadas',ag+' de '+TOT],['Premios entregados',winners().filter(w=>S.ent[w[0]]).length+' de 8']);
+ return '\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n')}
+let DL=null;(async()=>{try{DL=await window.claude?.use?.('downloads')}catch(e){}})();
+$('dl').onclick=async()=>{const data=report(),fn='Informe_entregas_despedida_2026.csv',m=$('dlmsg');
+ if(DL){try{await DL.save({filename:fn,data});m.textContent='Informe descargado.'}catch(e){m.textContent='No se descargó el informe. Intente de nuevo.'}return}
+ try{const u=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);m.textContent='Informe descargado.'}catch(e){m.textContent='Este navegador no permitió la descarga.'}};
 
 const WL=wheel($('wl'),()=>LET.filter(l=>!S.stop.used.includes(l)).map(l=>({l,v:l})));
 const WH=wheel($('wh'),()=>pool('H').map(p=>({l:p.s,v:p.id})));
@@ -402,10 +424,12 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.bp){S.bol.pairs[+d.bp].pts=t.value===''?'':+t.value;save();bolSide()}
  else if(d.smp){const j=+d.smp[0],k=d.smp.slice(1);((S.bol.semi??=[])[j]??={})[k]=t.value===''?'':+t.value;S.bol.semi[j].w='';S.bol.f={};S.bol.fw='';save();bolSide()}
  else if(d.fp){S.bol.f[d.fp]=t.value===''?'':+t.value;S.bol.fw='';save();bolSide()}
+ else if(d.axn!=null){ancX();S.ancX[+d.axn].n=t.value;save()}
  else if(t.id==='q')R.asistencia();else if(t.id==='sq')stopTable()});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset,v=t.value;
- if(d.ent){S.ent[d.ent]=t.checked;save()}
- else if(d.anc){S.anc[d.anc]=t.checked;save();R.entrega()}
+ if(d.ent){S.ent[d.ent]=t.checked?hora():false;save();R.entrega()}
+ else if(d.anc){S.anc[d.anc]=t.checked?hora():false;save();R.entrega()}
+ else if(d.axk!=null){ancX();S.ancX[+d.axk].t=t.checked?hora():'';save();sumUp()}
  else if(d.tq!=null){(S.trivia.q??={})[d.tq]=v;S.trivia.w='';save();t.closest('li').classList.toggle('ok',!!v);triSide()}
  else if(d.seed!=null){(S.bol.seed??=[])[+d.seed]=+v;S.bol.semi=[];S.bol.f={};S.bol.fw='';save();bolSide()}
  else if(d.smw!=null){((S.bol.semi??=[])[+d.smw]??={}).w=v;S.bol.f={};S.bol.fw='';save();render()}
